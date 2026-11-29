@@ -1,0 +1,92 @@
+package com.thomas.cuisine.ui
+
+import android.app.Application
+import android.content.Context
+import android.net.Uri
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.thomas.cuisine.data.AppDatabase
+import com.thomas.cuisine.data.FridgeItem
+import com.thomas.cuisine.data.Product
+import com.thomas.cuisine.data.Recipe
+import com.thomas.cuisine.data.Repository
+import com.thomas.cuisine.data.Shopping
+import com.thomas.cuisine.data.ShoppingLine
+import com.thomas.cuisine.data.ShoppingState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+class AppViewModel(app: Application) : AndroidViewModel(app) {
+    private val db = AppDatabase.get(app)
+    private val dao = db.dao()
+    private val repo = Repository(db)
+    private val prefs = app.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+
+    private fun <T> Flow<T>.state(initial: T): StateFlow<T> =
+        stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), initial)
+
+    val recipes = dao.recipes().state(emptyList())
+    val products = dao.products().state(emptyList())
+    val ingredients = dao.allIngredients().state(emptyList())
+    val fridge = dao.fridge().state(emptyList())
+    val plan = dao.plan().state(emptyList())
+    val logs = dao.allLogs().state(emptyList())
+
+    val shopping: StateFlow<ShoppingState> =
+        combine(plan, recipes, ingredients, products, fridge) { p, r, i, pr, f ->
+            Shopping.build(p, r, i, pr, f)
+        }.state(ShoppingState())
+
+    val message = MutableStateFlow<String?>(null)
+    fun clearMessage() { message.value = null }
+
+    val weeklyGoal = MutableStateFlow(prefs.getInt("weekly_goal", 4))
+    fun setWeeklyGoal(value: Int) {
+        val v = value.coerceIn(1, 21)
+        prefs.edit().putInt("weekly_goal", v).apply()
+        weeklyGoal.value = v
+    }
+
+    private fun io(block: suspend () -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) { block() }
+    }
+
+    fun importText(text: String) = io {
+        message.value = runCatching { repo.importCatalogue(text) }
+            .getOrElse { "Import impossible : ${it.message}" }
+    }
+
+    fun importAsset() = io {
+        val text = getApplication<Application>().assets.open("catalogue_exemple.json")
+            .bufferedReader().use { it.readText() }
+        message.value = runCatching { repo.importCatalogue(text) }
+            .getOrElse { "Import impossible : ${it.message}" }
+    }
+
+    fun importUri(uri: Uri) = io {
+        val text = getApplication<Application>().contentResolver.openInputStream(uri)
+            ?.bufferedReader()?.use { it.readText() }
+        if (text == null) {
+            message.value = "Fichier illisible"
+        } else {
+            message.value = runCatching { repo.importCatalogue(text) }
+                .getOrElse { "Import impossible : ${it.message}" }
+        }
+    }
+
+    fun togglePlan(r: Recipe) = io { repo.togglePlan(r) }
+    fun setPlanPortions(id: String, n: Int) = io { repo.setPlanPortions(id, n) }
+    fun removeFromPlan(id: String) = io { repo.removeFromPlan(id) }
+    fun buy(line: ShoppingLine) = io { repo.buy(line) }
+    fun cook(id: String) = io { repo.cook(id); message.value = "Plat cuisiné : frigo mis à jour" }
+    fun eat(id: String) = io { repo.eat(id); message.value = "Portion ajoutée au suivi" }
+    fun adjustFridge(item: FridgeItem, delta: Double) = io { repo.adjustFridge(item.produitId, item.unite, delta) }
+    fun removeFridge(item: FridgeItem) = io { repo.adjustFridge(item.produitId, item.unite, -item.quantite) }
+    fun addToFridge(p: Product) = io { repo.adjustFridge(p.id, p.condUnite, p.condQuantite) }
+}
