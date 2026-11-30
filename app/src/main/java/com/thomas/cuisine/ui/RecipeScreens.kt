@@ -32,9 +32,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Spacer
 
 @Composable
-fun RecipesScreen(vm: AppViewModel, onOpen: (String) -> Unit) {
+fun RecipesScreen(vm: AppViewModel, onOpen: (String) -> Unit, onNew: () -> Unit) {
     val recipes by vm.recipes.collectAsState()
     val plan by vm.plan.collectAsState()
     var query by remember { mutableStateOf("") }
@@ -45,6 +46,7 @@ fun RecipesScreen(vm: AppViewModel, onOpen: (String) -> Unit) {
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Recettes", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+            TextButton(onClick = onNew) { Text("+ Nouvelle") }
             TextButton(onClick = { vm.importAsset() }) { Text("Exemple") }
             TextButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("Importer") }
         }
@@ -58,7 +60,7 @@ fun RecipesScreen(vm: AppViewModel, onOpen: (String) -> Unit) {
         val list = recipes.filter { it.nom.contains(query, true) || it.tags.contains(query, true) }
         if (list.isEmpty()) {
             Text(
-                "Aucune recette. Charge l'exemple ou importe un catalogue JSON.",
+                "Aucune recette.",
                 modifier = Modifier.padding(top = 16.dp),
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -87,7 +89,7 @@ fun RecipesScreen(vm: AppViewModel, onOpen: (String) -> Unit) {
 }
 
 @Composable
-fun RecipeDetailScreen(vm: AppViewModel, id: String, onBack: () -> Unit) {
+fun RecipeDetailScreen(vm: AppViewModel, id: String, onBack: () -> Unit, onEdit: () -> Unit) {
     val recipes by vm.recipes.collectAsState()
     val products by vm.products.collectAsState()
     val ings by vm.ingredients.collectAsState()
@@ -95,13 +97,19 @@ fun RecipeDetailScreen(vm: AppViewModel, id: String, onBack: () -> Unit) {
     val r = recipes.firstOrNull { it.id == id }
     if (r == null) {
         Column(Modifier.padding(16.dp)) {
-            TextButton(onClick = onBack) { Text("← Retour") }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onBack) { Text("← Retour") }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onEdit) { Text("Modifier") }
+            }
             Text("Recette introuvable")
         }
         return
     }
     val productById = products.associateBy { it.id }
     val list = ings.filter { it.recipeId == id }
+    val prepared by vm.prepared.collectAsState()
+    val available = prepared.firstOrNull { it.recipeId == id }?.portions ?: 0
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -114,7 +122,9 @@ fun RecipeDetailScreen(vm: AppViewModel, id: String, onBack: () -> Unit) {
             Text("${r.portions} portions · ${r.tempsTotalMin} min", style = MaterialTheme.typography.bodyMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
                 Button(onClick = { vm.cook(id) }) { Text("Cuisinée") }
-                OutlinedButton(onClick = { vm.eat(id) }) { Text("Portion mangée") }
+                OutlinedButton(onClick = { vm.eat(id) }, enabled = available > 0) {
+                    Text("Portion mangée ($available)")
+                }
             }
             Text("Ingrédients", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
         }
@@ -140,7 +150,6 @@ fun RecipeDetailScreen(vm: AppViewModel, id: String, onBack: () -> Unit) {
         item {
             Text("Nutrition par portion", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
             Text("${r.kcal} kcal · protéines ${r.proteines} g · glucides ${r.glucides} g · lipides ${r.lipides} g")
-            Text("Valeurs estimées et arrondies.", style = MaterialTheme.typography.bodySmall)
             if (r.conservation.isNotBlank()) {
                 Text("Conservation", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
                 Text(r.conservation)

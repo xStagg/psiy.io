@@ -3,7 +3,9 @@ package com.thomas.cuisine.data
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
 
+@Serializable
 @Entity(tableName = "products")
 data class Product(
     @PrimaryKey val id: String,
@@ -17,7 +19,7 @@ data class Product(
     val verifieLe: String?,
     val statutLien: String = "A_VERIFIER"   // A_VERIFIER, OK ou INTROUVABLE
 )
-
+@Serializable
 @Entity(tableName = "recipes")
 data class Recipe(
     @PrimaryKey val id: String,
@@ -33,6 +35,7 @@ data class Recipe(
     val conservation: String
 )
 
+@Serializable
 @Entity(tableName = "recipe_ingredients", indices = [Index("recipeId")])
 data class RecipeIngredient(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -44,6 +47,7 @@ data class RecipeIngredient(
     val aVerifierMaison: Boolean
 )
 
+@Serializable
 @Entity(tableName = "fridge")
 data class FridgeItem(
     @PrimaryKey val produitId: String,
@@ -51,6 +55,7 @@ data class FridgeItem(
     val unite: String
 )
 
+@Serializable
 @Entity(tableName = "plan")
 data class PlanEntry(
     @PrimaryKey val recipeId: String,
@@ -58,6 +63,7 @@ data class PlanEntry(
 )
 
 /** type = "COOKED" (plat cuisiné, sans nutrition) ou "EATEN" (portion mangée, avec nutrition). */
+@Serializable
 @Entity(tableName = "logs")
 data class LogEntry(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -68,5 +74,13 @@ data class LogEntry(
     val kcal: Int,
     val proteines: Int,
     val glucides: Int,
-    val lipides: Int
+    val lipides: Int,
+    val portions: Int = 0
+)
+
+@Serializable
+@Entity(tableName = "prepared")
+data class PreparedMeal(
+    @PrimaryKey val recipeId: String,
+    val portions: Int
 )

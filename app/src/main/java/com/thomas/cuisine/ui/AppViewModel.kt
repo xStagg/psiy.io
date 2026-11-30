@@ -13,6 +13,7 @@ import com.thomas.cuisine.data.Repository
 import com.thomas.cuisine.data.Shopping
 import com.thomas.cuisine.data.ShoppingLine
 import com.thomas.cuisine.data.ShoppingState
+import com.thomas.cuisine.data.RecipeIngredient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +39,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val fridge = dao.fridge().state(emptyList())
     val plan = dao.plan().state(emptyList())
     val logs = dao.allLogs().state(emptyList())
+    val prepared = dao.prepared().state(emptyList())
 
     val shopping: StateFlow<ShoppingState> =
         combine(plan, recipes, ingredients, products, fridge) { p, r, i, pr, f ->
@@ -85,8 +87,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun setPlanPortions(id: String, n: Int) = io { repo.setPlanPortions(id, n) }
     fun removeFromPlan(id: String) = io { repo.removeFromPlan(id) }
     fun buy(line: ShoppingLine) = io { repo.buy(line) }
-    fun cook(id: String) = io { repo.cook(id); message.value = "Plat cuisiné : frigo mis à jour" }
-    fun eat(id: String) = io { repo.eat(id); message.value = "Portion ajoutée au suivi" }
+    fun cook(id: String) = io { repo.cook(id); message.value = "Plat cuisiné : portions disponibles" }
+    fun eat(id: String) = io {
+        message.value = if (repo.eat(id)) "Portion ajoutée au suivi"
+        else "Aucune portion prête : cuisine d'abord la recette"
+    }
     fun adjustFridge(item: FridgeItem, delta: Double) = io { repo.adjustFridge(item.produitId, item.unite, delta) }
     fun removeFridge(item: FridgeItem) = io { repo.adjustFridge(item.produitId, item.unite, -item.quantite) }
     fun addToFridge(p: Product) = io { repo.adjustFridge(p.id, p.condUnite, p.condQuantite) }
@@ -94,5 +99,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun saveProduct(p: Product, prix: Double?, url: String?, statut: String) = io {
         val date = if (statut == "OK") LocalDate.now().toString() else p.verifieLe
         dao.updateProductInfo(p.id, prix, url, statut, date)
+    }
+
+    val recentLogs = dao.recentLogs().state(emptyList())
+
+    fun buyAll() = io { repo.buyAll(shopping.value.lines); message.value = "Courses ajoutées au frigo" }
+    fun discardPrepared(id: String) = io { repo.discardPrepared(id) }
+    fun undoLog(id: Long) = io { repo.undoLog(id); message.value = "Entrée annulée" }
+    fun saveRecipe(r: Recipe, ings: List<RecipeIngredient>) = io { repo.saveRecipe(r, ings) }
+    fun deleteRecipe(id: String) = io { repo.deleteRecipe(id) }
+
+    fun exportTo(uri: Uri) = io {
+        message.value = runCatching {
+            val text = repo.exportAll(weeklyGoal.value)
+            getApplication<Application>().contentResolver.openOutputStream(uri)
+                ?.bufferedWriter()?.use { it.write(text) }
+            "Sauvegarde exportée"
+        }.getOrElse { "Export impossible : ${it.message}" }
+    }
+
+    fun restoreFrom(uri: Uri) = io {
+        message.value = runCatching {
+            val text = getApplication<Application>().contentResolver.openInputStream(uri)
+                ?.bufferedReader()?.use { it.readText() } ?: error("Fichier illisible")
+            setWeeklyGoal(repo.restoreAll(text))
+            "Sauvegarde restaurée"
+        }.getOrElse { "Restauration impossible : ${it.message}" }
     }
 }

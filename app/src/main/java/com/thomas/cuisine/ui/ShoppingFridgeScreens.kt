@@ -50,7 +50,7 @@ fun ShoppingScreen(vm: AppViewModel) {
         item { Text("Courses de la semaine", style = MaterialTheme.typography.headlineSmall) }
 
         if (plan.isEmpty()) {
-            item { Text("Aucune recette choisie. Ajoute des recettes depuis l'onglet Recettes.") }
+            item { Text("Aucune recette choisie") }
         }
         items(plan, key = { it.recipeId }) { e ->
             val r = recipeById[e.recipeId]
@@ -64,7 +64,12 @@ fun ShoppingScreen(vm: AppViewModel) {
         }
 
         if (shopping.lines.isNotEmpty()) {
-            item { Text("À acheter", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp)) }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
+                    Text("À acheter", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { vm.buyAll() }) { Text("Tout acheté") }
+                }
+            }
             item {
                 Text(
                     "Total estimé : ${fmt(total)} PLN" +
@@ -119,13 +124,6 @@ fun ShoppingScreen(vm: AppViewModel) {
                 Text("• ${c.nom} : ${fmt(c.quantite)} ${c.unite}")
             }
         }
-        item {
-            Text(
-                "Les liens servent à ajouter toi-même les articles au panier : l'app ne remplit pas ton panier.",
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 12.dp)
-            )
-        }
     }
     editing?.let { p ->
         ProductEditDialog(
@@ -138,6 +136,9 @@ fun ShoppingScreen(vm: AppViewModel) {
 
 @Composable
 fun FridgeScreen(vm: AppViewModel) {
+    val prepared by vm.prepared.collectAsState()
+    val recipes by vm.recipes.collectAsState()
+    val recipeById = recipes.associateBy { it.id }
     val fridge by vm.fridge.collectAsState()
     val products by vm.products.collectAsState()
     val productById = products.associateBy { it.id }
@@ -148,8 +149,24 @@ fun FridgeScreen(vm: AppViewModel) {
             Text("Frigo", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
             TextButton(onClick = { dialog = true }) { Text("+ Ajouter") }
         }
-        if (fridge.isEmpty()) Text("Le frigo est vide. Il se remplit avec le bouton « Acheté ».")
+        if (fridge.isEmpty() && prepared.isEmpty()) Text("Frigo vide")
         LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (prepared.isNotEmpty()) {
+                item { Text("Plats prêts", style = MaterialTheme.typography.titleMedium) }
+                items(prepared, key = { "prep_${it.recipeId}" }) { m ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(recipeById[m.recipeId]?.nom ?: m.recipeId)
+                            Text("${m.portions} portion(s)", style = MaterialTheme.typography.bodySmall)
+                        }
+                        TextButton(onClick = { vm.eat(m.recipeId) }) { Text("Mangée") }
+                        TextButton(onClick = { vm.discardPrepared(m.recipeId) }) { Text("Jeter") }
+                    }
+                }
+                if (fridge.isNotEmpty()) {
+                    item { Text("Ingrédients", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp)) }
+                }
+            }
             items(fridge, key = { it.produitId }) { item ->
                 val p = productById[item.produitId]
                 val step = p?.condQuantite ?: 1.0

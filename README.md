@@ -1,20 +1,19 @@
-# Cuisine — app Android (v0.1)
+# psiy.io — gestion de recettes et de repas (Android)
 
-Ouvrir le dossier `Cuisine` dans Android Studio (File > Open), laisser la synchronisation Gradle se faire, puis lancer sur le Pixel 9.
+Ouvrir le dossier dans Android Studio, laisser Gradle se synchroniser, lancer sur le téléphone.
 
 ## Fonctions
-- Recettes importées depuis un fichier JSON (bouton **Importer**) ou l'exemple fourni (bouton **Exemple**).
-- Fiche recette : ingrédients avec noms français/polonais, liens Auchan, étapes, nutrition, boutons **Cuisinée** et **Portion mangée**.
-- Frigo mis à jour par **Cuisinée** (déduction) et **Acheté** (ajout).
-- Courses : recettes choisies, quantités en conditionnements, liens Auchan, section « à vérifier à la maison ».
-- Stats : jour / semaine / mois, graphique en barres, répartition des macros.
-- Objectifs : série, objectif hebdomadaire, badges, récap ; rappel quotidien à 18 h (récap le dimanche, alerte courses si peu de plats réalisables).
+- Recettes : import JSON, création et modification dans l'app, fiche détaillée.
+- Courses : calculées depuis les recettes choisies, prix et liens Auchan modifiables, « Tout acheté ».
+- Frigo : mis à jour par « Acheté » et « Cuisinée », avec les plats prêts.
+- Suivi : portions mangées, statistiques jour, semaine et mois.
+- Objectifs : série, badges, objectif hebdomadaire, rappel à 18 h.
+- Données : historique avec annulation, export et restauration JSON, sauvegarde Google automatique.
 
 ## Format du catalogue
-Voir `app/src/main/assets/catalogue_exemple.json` : `produits` (id, noms, rayon, conditionnement, url) et `recettes` qui référencent les `produit_id`.
-Un ingrédient n'est compté dans les courses que si son unité est identique à l'unité du conditionnement du produit et s'il n'est pas marqué `a_verifier_maison`.
+Voir `app/src/main/assets/catalogue_exemple.json` : `produits` et `recettes` qui référencent les `produit_id`.
+Un ingrédient entre dans les courses si son unité est celle du conditionnement du produit et s'il n'est pas marqué `a_verifier_maison`.
 
-## Limites connues
-- Prix et disponibilités Auchan non vérifiés pour ton adresse ; les liens ne remplissent pas le panier.
-- Les versions de Gradle/AGP/bibliothèques sont à mettre à jour si Android Studio le propose.
-- Pas de sauvegarde automatique : l'export vers Drive reste à ajouter.
+## Limites
+- Les prix Auchan sont saisis à la main ; l'app ne remplit pas le panier.
+- Le rappel quotidien peut être décalé par l'économie d'énergie d'Android.

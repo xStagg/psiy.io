@@ -11,6 +11,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.OneTimeWorkRequestBuilder
 import com.thomas.cuisine.MainActivity
 import com.thomas.cuisine.data.AppDatabase
 import com.thomas.cuisine.data.Units
@@ -35,6 +36,10 @@ object Reminders {
             .build()
         WorkManager.getInstance(context)
             .enqueueUniquePeriodicWork(WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
+    }
+
+    fun testNow(context: Context) {
+        WorkManager.getInstance(context).enqueue(OneTimeWorkRequestBuilder<DailyReminderWorker>().build())
     }
 }
 

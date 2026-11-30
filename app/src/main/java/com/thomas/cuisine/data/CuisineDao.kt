@@ -79,4 +79,43 @@ interface CuisineDao {
 
     @Query("UPDATE products SET prixPln = :prix, url = :url, statutLien = :statut, verifieLe = :date WHERE id = :id")
     suspend fun updateProductInfo(id: String, prix: Double?, url: String?, statut: String, date: String?)
+
+    @Query("SELECT * FROM prepared")
+    fun prepared(): Flow<List<PreparedMeal>>
+
+    @Query("SELECT * FROM prepared")
+    suspend fun preparedOnce(): List<PreparedMeal>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertPrepared(item: PreparedMeal)
+
+    @Query("DELETE FROM prepared WHERE recipeId = :id")
+    suspend fun deletePrepared(id: String)
+
+    @Query("SELECT * FROM logs ORDER BY id DESC LIMIT 60")
+    fun recentLogs(): Flow<List<LogEntry>>
+
+    @Query("SELECT * FROM logs WHERE id = :id")
+    suspend fun log(id: Long): LogEntry?
+
+    @Query("DELETE FROM logs WHERE id = :id")
+    suspend fun deleteLog(id: Long)
+
+    @Query("DELETE FROM recipes WHERE id = :id")
+    suspend fun deleteRecipe(id: String)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertRecipes(items: List<Recipe>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertFridgeList(items: List<FridgeItem>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertPlanList(items: List<PlanEntry>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertPreparedList(items: List<PreparedMeal>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertLogs(items: List<LogEntry>)
 }
