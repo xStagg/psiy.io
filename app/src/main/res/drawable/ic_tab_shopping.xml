@@ -1,0 +1,6 @@
+<!-- ic_tab_recipes.xml : livre ouvert -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:strokeColor="#000000" android:strokeWidth="1.8" android:strokeLineJoin="round" android:strokeLineCap="round"
+        android:pathData="M5,8 H19 L17.5,19 H6.5 Z M9,8 V6.5 A3,3 0 0 1 15,6.5 V8" />
+</vector>

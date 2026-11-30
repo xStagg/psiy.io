@@ -31,6 +31,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.ui.res.painterResource
+import com.thomas.cuisine.R
 
 @Composable
 fun AppRoot(vm: AppViewModel = viewModel()) {
@@ -57,11 +61,11 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
     val tabs = listOf(
-        "recipes" to "Recettes",
-        "shopping" to "Courses",
-        "fridge" to "Frigo",
-        "stats" to "Stats",
-        "goals" to "Objectifs"
+        Triple("recipes", "Recettes", R.drawable.ic_tab_recipes),
+        Triple("shopping", "Courses", R.drawable.ic_tab_shopping),
+        Triple("fridge", "Frigo", R.drawable.ic_tab_fridge),
+        Triple("stats", "Stats", R.drawable.ic_tab_stats),
+        Triple("goals", "Objectifs", R.drawable.ic_tab_goals)
     )
 
     Scaffold(
@@ -69,8 +73,8 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
         snackbarHost = { SnackbarHost(snack) },
         bottomBar = {
             if (tabs.any { it.first == route }) {
-                NavigationBar {
-                    tabs.forEach { (r, label) ->
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                    tabs.forEach { (r, label, iconRes) ->
                         NavigationBarItem(
                             selected = route == r,
                             onClick = {
@@ -80,8 +84,15 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
                                     restoreState = true
                                 }
                             },
-                            icon = {},
-                            label = { Text(label, maxLines = 1) }
+                            icon = { Icon(painterResource(iconRes), contentDescription = label) },
+                            label = { Text(label, maxLines = 1) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primary,
+                                unselectedIconColor = MaterialTheme.colorScheme.secondary,
+                                unselectedTextColor = MaterialTheme.colorScheme.secondary
+                            )
                         )
                     }
                 }
