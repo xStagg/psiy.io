@@ -65,13 +65,6 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             .getOrElse { "Import impossible : ${it.message}" }
     }
 
-    fun importAsset() = io {
-        val text = getApplication<Application>().assets.open("catalogue_exemple.json")
-            .bufferedReader().use { it.readText() }
-        message.value = runCatching { repo.importCatalogue(text) }
-            .getOrElse { "Import impossible : ${it.message}" }
-    }
-
     fun importUri(uri: Uri) = io {
         val text = getApplication<Application>().contentResolver.openInputStream(uri)
             ?.bufferedReader()?.use { it.readText() }

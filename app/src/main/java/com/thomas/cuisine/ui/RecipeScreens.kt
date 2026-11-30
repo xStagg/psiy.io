@@ -47,7 +47,6 @@ fun RecipesScreen(vm: AppViewModel, onOpen: (String) -> Unit, onNew: () -> Unit)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Recettes", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
             TextButton(onClick = onNew) { Text("+ Nouvelle") }
-            TextButton(onClick = { vm.importAsset() }) { Text("Exemple") }
             TextButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("Importer") }
         }
         OutlinedTextField(
@@ -93,22 +92,18 @@ fun RecipeDetailScreen(vm: AppViewModel, id: String, onBack: () -> Unit, onEdit:
     val recipes by vm.recipes.collectAsState()
     val products by vm.products.collectAsState()
     val ings by vm.ingredients.collectAsState()
+    val prepared by vm.prepared.collectAsState()
     val uri = LocalUriHandler.current
     val r = recipes.firstOrNull { it.id == id }
     if (r == null) {
         Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onBack) { Text("← Retour") }
-                Spacer(Modifier.weight(1f))
-                TextButton(onClick = onEdit) { Text("Modifier") }
-            }
+            TextButton(onClick = onBack) { Text("← Retour") }
             Text("Recette introuvable")
         }
         return
     }
     val productById = products.associateBy { it.id }
     val list = ings.filter { it.recipeId == id }
-    val prepared by vm.prepared.collectAsState()
     val available = prepared.firstOrNull { it.recipeId == id }?.portions ?: 0
 
     LazyColumn(
@@ -117,7 +112,11 @@ fun RecipeDetailScreen(vm: AppViewModel, id: String, onBack: () -> Unit, onEdit:
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item {
-            TextButton(onClick = onBack) { Text("← Retour") }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onBack) { Text("← Retour") }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = onEdit) { Text("Modifier") }
+            }
             Text(r.nom, style = MaterialTheme.typography.headlineSmall)
             Text("${r.portions} portions · ${r.tempsTotalMin} min", style = MaterialTheme.typography.bodyMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
@@ -148,7 +147,7 @@ fun RecipeDetailScreen(vm: AppViewModel, id: String, onBack: () -> Unit, onEdit:
         val steps = r.etapes.split("\n").filter { it.isNotBlank() }
         items(steps.size) { idx -> Text("${idx + 1}. ${steps[idx]}") }
         item {
-            Text("Nutrition par portion", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
+            Text("Nutrition par portion (estimée)", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
             Text("${r.kcal} kcal · protéines ${r.proteines} g · glucides ${r.glucides} g · lipides ${r.lipides} g")
             if (r.conservation.isNotBlank()) {
                 Text("Conservation", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
@@ -157,3 +156,4 @@ fun RecipeDetailScreen(vm: AppViewModel, id: String, onBack: () -> Unit, onEdit:
         }
     }
 }
+

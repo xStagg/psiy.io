@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -25,15 +27,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.ui.res.painterResource
 import com.thomas.cuisine.R
 
 @Composable
@@ -101,14 +101,34 @@ fun AppRoot(vm: AppViewModel = viewModel()) {
     ) { pad ->
         Box(Modifier.fillMaxSize().padding(pad)) {
             NavHost(nav, startDestination = "recipes") {
-                composable("recipes") { RecipesScreen(vm) { id -> nav.navigate("recipe/$id") } }
+                composable("recipes") {
+                    RecipesScreen(
+                        vm,
+                        onOpen = { nav.navigate("recipe/$it") },
+                        onNew = { nav.navigate("recipe_edit/new") }
+                    )
+                }
                 composable("recipe/{id}") { e ->
-                    RecipeDetailScreen(vm, e.arguments?.getString("id") ?: "") { nav.popBackStack() }
+                    val rid = e.arguments?.getString("id") ?: ""
+                    RecipeDetailScreen(
+                        vm, rid,
+                        onBack = { nav.popBackStack() },
+                        onEdit = { nav.navigate("recipe_edit/$rid") }
+                    )
+                }
+                composable("recipe_edit/{id}") { e ->
+                    val rid = e.arguments?.getString("id")?.takeIf { it != "new" }
+                    RecipeEditScreen(
+                        vm, rid,
+                        onDone = { nav.popBackStack() },
+                        onDeleted = { nav.popBackStack("recipes", false) }
+                    )
                 }
                 composable("shopping") { ShoppingScreen(vm) }
                 composable("fridge") { FridgeScreen(vm) }
                 composable("stats") { StatsScreen(vm) }
-                composable("goals") { GoalsScreen(vm) }
+                composable("goals") { GoalsScreen(vm) { nav.navigate("history") } }
+                composable("history") { HistoryScreen(vm) { nav.popBackStack() } }
             }
         }
     }

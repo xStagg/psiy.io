@@ -233,10 +233,7 @@ fun StatsScreen(vm: AppViewModel) {
         }
 
         if (eaten.isEmpty()) {
-            Text(
-                "Aucune portion enregistrée sur cette période. Valide « Portion mangée » depuis une recette cuisinée.",
-                style = MaterialTheme.typography.bodyMedium
-            )
+            Text("Aucune portion enregistrée", style = MaterialTheme.typography.bodyMedium)
         }
 
         if (period != Period.DAY) {
