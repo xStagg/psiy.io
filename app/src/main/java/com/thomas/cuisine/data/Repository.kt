@@ -12,12 +12,17 @@ class Repository(private val db: AppDatabase) {
         val cat = json.decodeFromString<Catalogue>(text)
         var warnings = 0
         db.withTransaction {
+            val existing = dao.productsOnce().associateBy { it.id }
             dao.upsertProducts(cat.produits.map {
-                Product(
+                val fresh = Product(
                     it.id, it.nomFr, it.nomPl, it.rayon,
                     it.conditionnement.quantite, it.conditionnement.unite,
                     it.url, it.prixPln, it.verifieLe
                 )
+                val old = existing[it.id]
+                if (old != null && old.statutLien == "OK")
+                    fresh.copy(url = old.url, prixPln = old.prixPln, verifieLe = old.verifieLe, statutLien = "OK")
+                else fresh
             })
             val known = dao.productsOnce().map { it.id }.toSet()
             for (r in cat.recettes) {

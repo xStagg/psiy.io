@@ -14,7 +14,8 @@ data class Product(
     val condUnite: String,
     val url: String?,
     val prixPln: Double?,
-    val verifieLe: String?
+    val verifieLe: String?,
+    val statutLien: String = "A_VERIFIER"   // A_VERIFIER, OK ou INTROUVABLE
 )
 
 @Entity(tableName = "recipes")

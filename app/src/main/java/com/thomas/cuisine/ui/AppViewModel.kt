@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val db = AppDatabase.get(app)
@@ -89,4 +90,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun adjustFridge(item: FridgeItem, delta: Double) = io { repo.adjustFridge(item.produitId, item.unite, delta) }
     fun removeFridge(item: FridgeItem) = io { repo.adjustFridge(item.produitId, item.unite, -item.quantite) }
     fun addToFridge(p: Product) = io { repo.adjustFridge(p.id, p.condUnite, p.condQuantite) }
+
+    fun saveProduct(p: Product, prix: Double?, url: String?, statut: String) = io {
+        val date = if (statut == "OK") LocalDate.now().toString() else p.verifieLe
+        dao.updateProductInfo(p.id, prix, url, statut, date)
+    }
 }

@@ -76,4 +76,7 @@ interface CuisineDao {
 
     @Query("DELETE FROM fridge WHERE produitId = :id")
     suspend fun deleteFridge(id: String)
+
+    @Query("UPDATE products SET prixPln = :prix, url = :url, statutLien = :statut, verifieLe = :date WHERE id = :id")
+    suspend fun updateProductInfo(id: String, prix: Double?, url: String?, statut: String, date: String?)
 }

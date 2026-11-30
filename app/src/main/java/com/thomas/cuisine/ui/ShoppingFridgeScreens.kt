@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
+import com.thomas.cuisine.data.Product
 
 @Composable
 fun ShoppingScreen(vm: AppViewModel) {
@@ -36,6 +37,10 @@ fun ShoppingScreen(vm: AppViewModel) {
     val shopping by vm.shopping.collectAsState()
     val uri = LocalUriHandler.current
     val recipeById = recipes.associateBy { it.id }
+    var editing by remember { mutableStateOf<Product?>(null) }
+    val total = shopping.lines.sumOf { (it.product.prixPln ?: 0.0) * it.unites }
+    val sansPrix = shopping.lines.count { it.product.prixPln == null }
+    val anciens = shopping.lines.count { it.product.prixPln != null && isStale(it.product.verifieLe) }
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -60,6 +65,14 @@ fun ShoppingScreen(vm: AppViewModel) {
 
         if (shopping.lines.isNotEmpty()) {
             item { Text("À acheter", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp)) }
+            item {
+                Text(
+                    "Total estimé : ${fmt(total)} PLN" +
+                            (if (sansPrix > 0) " · $sansPrix sans prix" else "") +
+                            (if (anciens > 0) " · $anciens prix anciens" else ""),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
             var lastRayon = ""
             shopping.lines.forEach { line ->
                 val rayon = line.product.rayon
@@ -81,14 +94,17 @@ fun ShoppingScreen(vm: AppViewModel) {
                             )
                             val price = line.product.prixPln
                             val checked = line.product.verifieLe
+                            val stale = price != null && isStale(checked)
                             Text(
-                                (if (price != null) "Prix affiché : ${fmt(price)} PLN · " else "Prix non vérifié · ") +
-                                    (if (checked != null) "lien vu le $checked" else "lien non daté"),
+                                (if (price != null) "Prix : ${fmt(price)} PLN" else "Prix non renseigné") +
+                                        " · " + (if (checked != null) "vérifié le $checked" else "jamais vérifié") +
+                                        (if (stale) " (ancien)" else ""),
                                 style = MaterialTheme.typography.bodySmall
                             )
                             Row {
                                 val link = line.product.url
                                 if (link != null) TextButton(onClick = { uri.openUri(link) }) { Text("Ouvrir sur Auchan") }
+                                TextButton(onClick = { editing = line.product }) { Text("Prix") }
                                 TextButton(onClick = { vm.buy(line) }) { Text("Acheté") }
                             }
                         }
@@ -110,6 +126,13 @@ fun ShoppingScreen(vm: AppViewModel) {
                 modifier = Modifier.padding(top = 12.dp)
             )
         }
+    }
+    editing?.let { p ->
+        ProductEditDialog(
+            product = p,
+            onSave = { prix, url, statut -> vm.saveProduct(p, prix, url, statut); editing = null },
+            onDismiss = { editing = null }
+        )
     }
 }
 
